@@ -1,0 +1,51 @@
+{
+  "name": "@lietuva-mcp/vinted",
+  "version": "0.1.0",
+  "description": "Vinted for Claude and any MCP client: search any country's Vinted catalogue and read a listing's page, as an anonymous visitor, politely paced. Zero dependencies.",
+  "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
+  "license": "MIT",
+  "bin": {
+    "vinted-mcp": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.6.0",
+  "scripts": {
+    "dev": "node src/main.ts",
+    "build": "tsc --noEmit && tsup",
+    "prepublishOnly": "npm run lint && npm test && npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "format": "biome check --write",
+    "lint": "biome check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.8",
+    "@types/node": "^24.0.0",
+    "tsup": "^8.4.0",
+    "typescript": "7.0.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lietuva-mcp/vinted.git"
+  },
+  "homepage": "https://github.com/lietuva-mcp/vinted",
+  "bugs": {
+    "url": "https://github.com/lietuva-mcp/vinted/issues"
+  },
+  "keywords": [
+    "vinted",
+    "marketplace",
+    "second-hand",
+    "mcp",
+    "model-context-protocol",
+    "claude"
+  ]
+}
