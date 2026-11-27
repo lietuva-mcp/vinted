@@ -80,10 +80,8 @@ async function limited(response: Response): Promise<string> {
   if (response.body === null) return ''
   for await (const chunk of response.body) {
     size += chunk.byteLength
-    if (size > PAGE_LIMIT) {
-      await response.body.cancel()
-      throw new UnreadableError()
-    }
+    // Leaving the loop cancels the stream; a cancel() of our own here throws, the stream being locked to the loop.
+    if (size > PAGE_LIMIT) throw new UnreadableError()
     chunks.push(chunk)
   }
   return Buffer.concat(chunks).toString('utf8')

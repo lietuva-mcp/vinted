@@ -72,6 +72,8 @@ async function world(env: Record<string, string> = {}): Promise<World> {
         )
       case '/catalog?nothing':
         return html(response, '<div data-testid="search-empty-state"><h1>Rezultatų nėra</h1></div>')
+      case '/catalog?huge':
+        return html(response, 'x'.repeat(13 * 1024 * 1024))
       case '/catalog?changed':
         return html(response, '<html><body>One moment, please</body></html>')
       case '/catalog?refused':
@@ -151,6 +153,13 @@ test('Vinted refusing is an error, sent once and never retried', async () => {
 test('a page that is neither results nor the empty state is an error, not an empty list', async () => {
   const { client } = await world()
   const answer = await client.call('vinted_search', { country: 'lt', query: 'changed' })
+  assert.equal(answer.isError, true)
+  assert.match(answer.text, /not one these tools can read/)
+})
+
+test('a page past the size limit is an error saying so, and is not read to its end', async () => {
+  const { client } = await world()
+  const answer = await client.call('vinted_search', { country: 'lt', query: 'huge' })
   assert.equal(answer.isError, true)
   assert.match(answer.text, /not one these tools can read/)
 })
