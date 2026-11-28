@@ -1,5 +1,5 @@
 import { type Config, configFrom } from '#config'
-import { ConfigError } from '#errors'
+import { ConfigError } from '#errors/config-error'
 import { serverFor } from '#serve'
 
 let config: Config

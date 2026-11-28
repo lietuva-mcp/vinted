@@ -1,4 +1,4 @@
-import { ArgumentError } from '#errors'
+import { ArgumentError } from '#errors/argument-error'
 import type { Content, ToolAnnotations } from '#mcp/protocol'
 import type { Tool } from '#mcp/server'
 import type { Reader } from '#site/reader'

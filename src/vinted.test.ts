@@ -5,14 +5,18 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { configFrom } from '#config'
 import { serverFor } from '#serve'
 import { PACE_MS } from '#site/pacer'
-import { Client, FakeSite, html, redirect } from '#test/fixture'
+import { Client } from '#test/client'
+import { FakeSite, html, redirect } from '#test/fake-site'
 import { Hosts, PRODUCTION } from '#vinted/markets'
+
+/** What one catalogue tile shows, whichever way Vinted renders it. */
+type Tile = { id: string; href: string; summary: string; price: string }
 
 /**
  * One catalogue tile as Vinted's server renders it (2026-11-27): the link is labelled by a hidden span holding the
  * summary, beside spans whose ids only start the same; the price sits beside the link.
  */
-function tile(id: string, href: string, summary: string, price: string): string {
+function tile({ id, href, summary, price }: Tile): string {
   const label = `_R_${id}H1_`
   return (
     `<div data-testid="product-item-id-${id}"><a href="${href}" class="overlay" ` +
@@ -24,7 +28,7 @@ function tile(id: string, href: string, summary: string, price: string): string 
 }
 
 /** A tile as Vinted rendered it until November 2026: the summary in the link's own title. */
-function titledTile(id: string, href: string, summary: string, price: string): string {
+function titledTile({ id, href, summary, price }: Tile): string {
   return (
     `<div data-testid="product-item-id-${id}"><a href="${href}" class="overlay" ` +
     `data-testid="product-item-id-${id}--overlay-link" title="${summary}" target="_self"></a>` +
@@ -56,19 +60,19 @@ async function world(env: Record<string, string> = {}): Promise<World> {
       case '/catalog?dviratis':
         return html(
           response,
-          tile(
-            '123',
-            '/items/123-galaxy?referrer=catalog',
-            'Galaxy MT16, Būklė: Gera, 115.00 €, 121.45 €',
-            '115,00 €',
-          ) +
-            tile('123', '/items/123-galaxy', 'duplicate', '1 €') +
-            titledTile(
-              '456',
-              '/items/456-kids',
-              'Vaikiškas &quot;Drag&quot;, 40.00 €, 42.70 €',
-              '40,00 €',
-            ),
+          tile({
+            id: '123',
+            href: '/items/123-galaxy?referrer=catalog',
+            summary: 'Galaxy MT16, Būklė: Gera, 115.00 €, 121.45 €',
+            price: '115,00 €',
+          }) +
+            tile({ id: '123', href: '/items/123-galaxy', summary: 'duplicate', price: '1 €' }) +
+            titledTile({
+              id: '456',
+              href: '/items/456-kids',
+              summary: 'Vaikiškas &quot;Drag&quot;, 40.00 €, 42.70 €',
+              price: '40,00 €',
+            }),
         )
       case '/catalog?nothing':
         return html(response, '<div data-testid="search-empty-state"><h1>Rezultatų nėra</h1></div>')
@@ -79,7 +83,15 @@ async function world(env: Record<string, string> = {}): Promise<World> {
       case '/catalog?refused':
         return html(response, '', 403)
       case '/catalog?offsite':
-        return html(response, tile('789', 'https://elsewhere.example/items/789', 'Bait', '1,00 €'))
+        return html(
+          response,
+          tile({
+            id: '789',
+            href: 'https://elsewhere.example/items/789',
+            summary: 'Bait',
+            price: '1,00 €',
+          }),
+        )
       case '/items/123?':
         return redirect(response, '/items/123-galaxy')
       case '/items/123-galaxy?':

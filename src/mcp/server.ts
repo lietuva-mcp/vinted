@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
-import { ToolError } from '#errors'
+import { ToolError } from '#errors/tool-error'
 import {
   type Content,
   ErrorCode,
