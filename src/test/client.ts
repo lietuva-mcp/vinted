@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream'
 import type { McpServer } from '#mcp/server'
 
-export type Called = { isError: boolean; text: string; json: Record<string, unknown> }
+export type Called = { isError: boolean; text: string }
 
 /** An MCP client on the server's own streams, as a client's stdio would be. */
 export class Client {
@@ -40,18 +40,11 @@ export class Client {
     this.input.write(`${JSON.stringify({ jsonrpc: '2.0', method, params })}\n`)
   }
 
-  /** A tool's answer: its JSON when it gave JSON, with isError beside it. */
+  /** A tool's answer: its text, with isError beside it. */
   async call(name: string, args: Record<string, unknown>): Promise<Called> {
     const response = await this.request('tools/call', { name, arguments: args })
     const result = response.result as { content: { text: string }[]; isError: boolean }
-    const text = result.content[0]?.text ?? ''
-    let json: Record<string, unknown> = {}
-    try {
-      json = JSON.parse(text) as Record<string, unknown>
-    } catch {
-      // An error's answer is a sentence, not JSON.
-    }
-    return { isError: result.isError, text, json }
+    return { isError: result.isError, text: result.content[0]?.text ?? '' }
   }
 
   close(): Promise<void> {

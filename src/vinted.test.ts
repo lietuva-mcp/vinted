@@ -7,6 +7,7 @@ import { serverFor } from '#serve'
 import { PACE_MS } from '#site/pacer'
 import { Client } from '#test/client'
 import { FakeSite, html, redirect } from '#test/fake-site'
+import { fieldOf, tableRows, withoutDate } from '#test/markdown'
 import { Hosts, PRODUCTION } from '#vinted/markets'
 
 /** What one catalogue tile shows, whichever way Vinted renders it. */
@@ -40,6 +41,11 @@ const PRODUCT =
   '<script type="application/ld+json">{"@type":"Product","name":"Galaxy MT16","description":' +
   '"Atsiėmimas Vilniuje.","brand":{"@type":"Brand","name":"Galaxy"},"offers":{"@type":"Offer",' +
   '"priceCurrency":"EUR","price":115,"availability":"InStock","itemCondition":"UsedCondition"}}</script>'
+
+/** A listing whose page gives its title and price, and nothing the page may leave out. */
+const BARE_PRODUCT =
+  '<script type="application/ld+json">{"@type":"Product","name":"Kepurė","offers":{"@type":"Offer",' +
+  '"priceCurrency":"EUR","price":"3.5"}}</script>'
 
 type World = { client: Client; site: FakeSite; elsewhere: FakeSite }
 
@@ -100,6 +106,8 @@ async function world(env: Record<string, string> = {}): Promise<World> {
         return redirect(response, `${elsewhere.origin}/items/555-bait`)
       case '/items/888?':
         return redirect(response, '/items/123-galaxy')
+      case '/items/666?':
+        return html(response, `<html><head>${BARE_PRODUCT}</head></html>`)
       case '/items/777?':
         return html(
           response,
@@ -117,17 +125,22 @@ async function world(env: Record<string, string> = {}): Promise<World> {
 }
 
 test('a search answers each listing once, with its asking price and a link on the site', async () => {
-  const { client } = await world()
+  const { client, site } = await world()
   const answer = await client.call('vinted_search', { country: 'lt', query: 'dviratis' })
   assert.equal(answer.isError, false, answer.text)
-  const listings = answer.json.listings as Record<string, string>[]
-  assert.equal(listings.length, 2)
-  const [first, second] = listings
-  assert.equal(first?.id, '123')
-  assert.equal(first?.price, '115,00 €')
-  assert.equal(first?.summary, 'Galaxy MT16, Būklė: Gera, 115.00 €, 121.45 €')
-  assert.match(first?.url ?? '', /\/items\/123-galaxy$/)
-  assert.equal(second?.summary, 'Vaikiškas "Drag", 40.00 €, 42.70 €')
+  assert.equal(
+    withoutDate(answer.text),
+    [
+      '## vinted.lt: "dviratis", 2 of 10',
+      '',
+      '| ID | Summary | Price | Link |',
+      '| --- | --- | --- | --- |',
+      `| 123 | Galaxy MT16, Būklė: Gera, 115.00 €, 121.45 € | 115,00 € | [open](${site.origin}/items/123-galaxy) |`,
+      `| 456 | Vaikiškas "Drag", 40.00 €, 42.70 € | 40,00 € | [open](${site.origin}/items/456-kids) |`,
+      '',
+      '_Source: vinted.lt, public pages, read DATE._',
+    ].join('\n'),
+  )
 })
 
 test("a search sends its filters, and the market's currency with a price bound", async () => {
@@ -145,13 +158,24 @@ test("a search sends its filters, and the market's currency with a price bound",
   assert.equal(query?.get('price_to'), '50.5')
   assert.equal(query?.get('currency'), 'PLN')
   assert.equal(query?.get('order'), 'newest_first')
+  assert.match(answer.text, /^## vinted\.pl: "dviratis", 10 to 50\.5 PLN, newest first, 2 of 10$/m)
+  assert.match(answer.text, /^_Source: vinted\.pl, public pages, read \d{4}-\d{2}-\d{2}\._$/m)
 })
 
-test('an empty catalogue is an empty list, not an error', async () => {
+test('an empty catalogue is one sentence saying what was searched, not an error', async () => {
   const { client } = await world()
   const answer = await client.call('vinted_search', { country: 'lt', query: 'nothing' })
   assert.equal(answer.isError, false)
-  assert.equal(answer.text, '{"listings":[]}')
+  assert.equal(
+    withoutDate(answer.text),
+    'No listings for "nothing" on vinted.lt.\n\n_Source: vinted.lt, public pages, read DATE._',
+  )
+  const bounded = await client.call('vinted_search', {
+    country: 'uk',
+    query: 'nothing',
+    max_price: 20,
+  })
+  assert.match(bounded.text, /^No listings for "nothing" on vinted\.co\.uk, up to 20 GBP\.$/m)
 })
 
 test('Vinted refusing is an error, sent once and never retried', async () => {
@@ -187,9 +211,10 @@ test('limit cuts the list at its first listings', async () => {
   const answer = await client.call('vinted_search', { country: 'lt', query: 'dviratis', limit: 1 })
   assert.equal(answer.isError, false, answer.text)
   assert.deepEqual(
-    (answer.json.listings as { id: string }[]).map((l) => l.id),
+    tableRows(answer.text).map(([id]) => id),
     ['123'],
   )
+  assert.match(answer.text, /^## vinted\.lt: "dviratis", 1 of 1$/m)
 })
 
 test('bad arguments are refused before Vinted is asked', async () => {
@@ -227,17 +252,50 @@ test("an item follows the same site's redirect and answers the listing's own wor
     link: `${site.origin}/items/123?referrer=catalog`,
   })
   assert.equal(answer.isError, false, answer.text)
-  assert.deepEqual(answer.json, {
-    id: '123',
-    url: `${site.origin}/items/123-galaxy`,
-    title: 'Galaxy MT16',
-    description: 'Atsiėmimas Vilniuje.',
-    brand: 'Galaxy',
-    price: '115',
-    currency: 'EUR',
-    availability: 'InStock',
-    condition: 'UsedCondition',
-  })
+  // Every market is the one fake origin here, so a link to it reads as the first market's, at.
+  assert.equal(
+    withoutDate(answer.text),
+    [
+      '## Galaxy MT16 (123)',
+      '',
+      '**Brand:** Galaxy',
+      '**Price:** 115 EUR',
+      '**Availability:** InStock',
+      '**Condition:** UsedCondition',
+      `**Link:** [open](${site.origin}/items/123-galaxy)`,
+      '',
+      '### Description',
+      '',
+      '> Atsiėmimas Vilniuje.',
+      '',
+      '_Source: vinted.at, public pages, read DATE._',
+    ].join('\n'),
+  )
+})
+
+test('what a listing page leaves out reads as missing, never as empty', async () => {
+  const { client, site } = await world()
+  const answer = await client.call('vinted_item', { link: `${site.origin}/items/666` })
+  assert.equal(answer.isError, false, answer.text)
+  assert.match(answer.text, /^## Kepurė \(666\)$/m)
+  assert.equal(fieldOf(answer.text, 'Price'), '3.5 EUR')
+  for (const label of ['Brand', 'Availability', 'Condition']) {
+    assert.equal(fieldOf(answer.text, label), '—', label)
+  }
+  assert.match(answer.text, /### Description\n\n—\n/)
+})
+
+test('no answer is JSON', async () => {
+  const { client, site } = await world()
+  for (const [tool, args] of [
+    ['vinted_search', { country: 'lt', query: 'dviratis' }],
+    ['vinted_search', { country: 'lt', query: 'nothing' }],
+    ['vinted_item', { link: `${site.origin}/items/123-galaxy` }],
+  ] as const) {
+    const answer = await client.call(tool, args)
+    assert.equal(answer.isError, false, answer.text)
+    assert.throws(() => JSON.parse(answer.text), SyntaxError, `${tool} answered JSON`)
+  }
 })
 
 test('an item refuses a redirect off the site', async () => {
