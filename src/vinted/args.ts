@@ -1,4 +1,4 @@
-import { ArgumentError } from '#errors'
+import { ArgumentError } from '#errors/argument-error'
 import { ORDERS, type Order, type Search } from '#vinted/catalog'
 import { COUNTRIES, isCountry } from '#vinted/markets'
 

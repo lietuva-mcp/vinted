@@ -1,4 +1,4 @@
-import { UnreadableError } from '#errors'
+import { UnreadableError } from '#errors/unreadable-error'
 import { unescaped } from '#site/html'
 import { type Country, ITEM_PATH, MARKETS } from '#vinted/markets'
 
@@ -58,10 +58,7 @@ export function catalogueUrl(origin: URL, search: Search): URL {
 /** The first limit tiles of a catalogue page, each once, in the page's order. */
 export function readCatalogue(page: string, site: URL, limit: number): Listing[] {
   if (page.includes(EMPTY_STATE)) return []
-  const prices = new Map<string, string>()
-  for (const [, id, price] of page.matchAll(TILE_PRICE)) {
-    if (id !== undefined && !prices.has(id)) prices.set(id, unescaped(price ?? '').trim())
-  }
+  const prices = pricesById(page)
   const listings: Listing[] = []
   const seen = new Set<string>()
   for (const [tag, id] of page.matchAll(TILE_LINK)) {
@@ -76,6 +73,15 @@ export function readCatalogue(page: string, site: URL, limit: number): Listing[]
   }
   if (listings.length === 0) throw new UnreadableError()
   return listings
+}
+
+/** Each tile's price by its id, the first one given for it. */
+function pricesById(page: string): Map<string, string> {
+  const prices = new Map<string, string>()
+  for (const [, id, price] of page.matchAll(TILE_PRICE)) {
+    if (id !== undefined && !prices.has(id)) prices.set(id, unescaped(price ?? '').trim())
+  }
+  return prices
 }
 
 function attribute(pattern: RegExp, tag: string): string {

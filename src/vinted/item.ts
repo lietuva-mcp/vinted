@@ -1,4 +1,5 @@
-import { RedirectedError, UnreadableError } from '#errors'
+import { RedirectedError } from '#errors/redirected-error'
+import { UnreadableError } from '#errors/unreadable-error'
 import { isRecord } from '#mcp/server'
 import { ITEM_PATH } from '#vinted/markets'
 

@@ -1,4 +1,4 @@
-import { ConfigError } from '#errors'
+import { ConfigError } from '#errors/config-error'
 import { VERSION } from '#version'
 import { type Hosts, PRODUCTION } from '#vinted/markets'
 
