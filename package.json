@@ -1,6 +1,6 @@
 {
   "name": "@lietuva-mcp/vinted",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Vinted for Claude and any MCP client: search any country's Vinted catalogue and read a listing's page, as an anonymous visitor, politely paced. Zero dependencies.",
   "type": "module",
   "imports": {
