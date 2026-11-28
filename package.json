@@ -47,5 +47,16 @@
     "mcp",
     "model-context-protocol",
     "claude"
-  ]
+  ],
+  "lietuva": {
+    "domain": "vinted.lt",
+    "title": "Vinted",
+    "kind": "Second-hand marketplace",
+    "summary": "Search Vinted in 25 countries and read a listing, with whether it is still available.",
+    "description": "Search Vinted in any of 25 countries and read a listing: price, condition, brand, and whether it is still available.",
+    "tags": [
+      "listings"
+    ],
+    "dataLicence": null
+  }
 }
