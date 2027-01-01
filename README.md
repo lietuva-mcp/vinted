@@ -7,6 +7,8 @@ say about pickup?", and it reads Vinted's public pages the way an anonymous visi
 
 Zero dependencies: Node's own `fetch`, and nothing else.
 
+**Lietuviškai:** Vinted paieška bet kurioje iš 25 šalių ir skelbimo duomenys: kaina, būklė, prekės ženklas ir ar daiktas dar parduodamas. Kaip įsidiegti: [lietuva.dev/lt/mcp/vinted](https://lietuva.dev/lt/mcp/vinted).
+
 ---
 
 ## What it can do

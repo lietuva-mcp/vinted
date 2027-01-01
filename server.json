@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lietuva-mcp/vinted",
+  "title": "Vinted",
+  "description": "Search Vinted in 25 countries and read a listing, with whether it is still available.",
+  "websiteUrl": "https://lietuva.dev/mcp/vinted",
+  "repository": {
+    "url": "https://github.com/lietuva-mcp/vinted",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@lietuva-mcp/vinted",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
